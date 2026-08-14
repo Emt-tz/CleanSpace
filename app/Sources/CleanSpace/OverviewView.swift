@@ -26,7 +26,7 @@ struct OverviewView: View {
                     categoryGrid
                 }
             }
-            .padding(28)
+            .padding(CSSpacing.xl + 4)
             .padding(.bottom, state.selectedPaths.isEmpty ? 0 : 80)
         }
         .navigationTitle("Overview")
@@ -71,23 +71,23 @@ struct OverviewView: View {
     }
 
     private func diskCard(_ disk: DiskInfo) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Image(systemName: "internaldrive.fill").foregroundStyle(.blue)
-                Text(disk.name).font(.headline)
-                Spacer()
-                Text("\(Int(disk.usedFraction * 100))% used")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            DiskBar(disk: disk)
-            HStack(spacing: 12) {
-                StatPill(title: "Used", value: formatBytes(disk.used))
-                StatPill(title: "Free", value: formatBytes(disk.free), tint: .green)
-                StatPill(title: "Total", value: formatBytes(disk.total))
+        CardView(padding: 18) {
+            VStack(alignment: .leading, spacing: CSSpacing.lg - 2) {
+                HStack {
+                    Image(systemName: "internaldrive.fill").foregroundStyle(.blue)
+                    Text(disk.name).csSectionHeader()
+                    Spacer()
+                    Text("\(Int(disk.usedFraction * 100))% used")
+                        .csBody().foregroundStyle(.secondary)
+                }
+                DiskBar(disk: disk)
+                HStack(spacing: CSSpacing.md) {
+                    StatPill(title: "Used", value: formatBytes(disk.used))
+                    StatPill(title: "Free", value: formatBytes(disk.free), tint: .green)
+                    StatPill(title: "Total", value: formatBytes(disk.total))
+                }
             }
         }
-        .padding(18)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
     }
 
     /// One row in the storage map: a measured bucket or the remainder.
@@ -119,52 +119,52 @@ struct OverviewView: View {
     }
 
     private func storageBreakdownCard(_ disk: DiskInfo) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Image(systemName: "chart.bar.doc.horizontal").foregroundStyle(.teal)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Where your space went").font(.headline)
-                    Text("\(formatBytes(disk.used)) used across everything below")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if state.isMeasuringStorage {
-                    ProgressView().controlSize(.small).padding(.leading, 4)
-                }
-                Spacer()
-                Button {
-                    state.explore("/")
-                    state.selection = CategoryID.explorer
-                } label: {
-                    Label("Explore", systemImage: "chart.pie.fill").font(.callout)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .help("Open the Storage Explorer to drill into any folder, including system areas.")
-            }
-
-            if state.isMeasuringStorage && state.storage.buckets.isEmpty {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Measuring the whole disk — this can take a minute…")
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 6)
-            } else {
-                let rows = spaceRows(disk)
-                let maxSize = max(rows.map(\.size).max() ?? 1, 1)
-                VStack(spacing: 9) {
-                    ForEach(rows) { row in
-                        storageRow(row, maxSize: maxSize)
+        CardView(padding: 18) {
+            VStack(alignment: .leading, spacing: CSSpacing.lg - 2) {
+                HStack {
+                    Image(systemName: "chart.bar.doc.horizontal").foregroundStyle(.teal)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Where your space went").csSectionHeader()
+                        Text("\(formatBytes(disk.used)) used across everything below")
+                            .csCaption()
                     }
+                    if state.isMeasuringStorage {
+                        ProgressView().controlSize(.small).padding(.leading, 4)
+                    }
+                    Spacer()
+                    Button {
+                        state.explore("/")
+                        state.selection = CategoryID.explorer
+                    } label: {
+                        Label("Explore", systemImage: "chart.pie.fill").font(.callout)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .controlSize(.small)
+                    .help("Open the Storage Explorer to drill into any folder, including system areas.")
                 }
-                Text("Every used byte is accounted for: your home folders, the major system areas, and the remainder (other accounts, snapshots, swap and purgeable space). Click a folder to drill in.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+
+                if state.isMeasuringStorage && state.storage.buckets.isEmpty {
+                    HStack(spacing: CSSpacing.sm) {
+                        ProgressView().controlSize(.small)
+                        Text("Measuring the whole disk — this can take a minute…")
+                            .csBody().foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                } else {
+                    let rows = spaceRows(disk)
+                    let maxSize = max(rows.map(\.size).max() ?? 1, 1)
+                    VStack(spacing: 9) {
+                        ForEach(rows) { row in
+                            storageRow(row, maxSize: maxSize)
+                        }
+                    }
+                    Text("Every used byte is accounted for: your home folders, the major system areas, and the remainder (other accounts, snapshots, swap and purgeable space). Click a folder to drill in.")
+                        .csCaption()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
-        .padding(18)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
         .confirmationDialog("Reclaim or reveal this space",
                             isPresented: $showRemainderActions, titleVisibility: .visible) {
             Button("Check Time Machine snapshots") {
@@ -226,91 +226,91 @@ struct OverviewView: View {
     }
 
     private func memoryCard(_ mem: MemoryInfo) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Image(systemName: "memorychip").foregroundStyle(.purple)
-                Text("Memory (RAM)").font(.headline)
-                Spacer()
-                Text("\(mem.pressure)% used")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            MemoryBar(memory: mem)
-            HStack(spacing: 12) {
-                StatPill(title: "Used", value: formatBytes(mem.used))
-                StatPill(title: "Free", value: formatBytes(mem.free), tint: .green)
-                StatPill(title: "Total", value: formatBytes(mem.total))
+        CardView(padding: 18) {
+            VStack(alignment: .leading, spacing: CSSpacing.lg - 2) {
+                HStack {
+                    Image(systemName: "memorychip").foregroundStyle(.purple)
+                    Text("Memory (RAM)").csSectionHeader()
+                    Spacer()
+                    Text("\(mem.pressure)% used")
+                        .csBody().foregroundStyle(.secondary)
+                }
+                MemoryBar(memory: mem)
+                HStack(spacing: CSSpacing.md) {
+                    StatPill(title: "Used", value: formatBytes(mem.used))
+                    StatPill(title: "Free", value: formatBytes(mem.free), tint: .green)
+                    StatPill(title: "Total", value: formatBytes(mem.total))
+                }
             }
         }
-        .padding(18)
-        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var reclaimableCard: some View {
-        HStack(spacing: 20) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Reclaimable")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text(state.hasScanned ? formatBytes(state.totalReclaimable) : "—")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(.blue)
-                if state.isScanning {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(state.scanStatus.isEmpty ? "Scanning…" : state.scanStatus)
-                            .font(.caption).foregroundStyle(.secondary)
-                        if state.scanTotal > 0 {
-                            ProgressView(value: Double(state.scanDone), total: Double(state.scanTotal))
-                                .progressViewStyle(.linear)
-                                .frame(width: 240)
+        CardView(padding: CSSpacing.xl - 4, background: Color.blue.opacity(0.06)) {
+            HStack(spacing: CSSpacing.xl - 4) {
+                VStack(alignment: .leading, spacing: CSSpacing.xs) {
+                    Text("Reclaimable")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text(state.hasScanned ? formatBytes(state.totalReclaimable) : "—")
+                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .foregroundStyle(.blue)
+                    if state.isScanning {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(state.scanStatus.isEmpty ? "Scanning…" : state.scanStatus)
+                                .csCaption()
+                            if state.scanTotal > 0 {
+                                ProgressView(value: Double(state.scanDone), total: Double(state.scanTotal))
+                                    .progressViewStyle(.linear)
+                                    .frame(width: 240)
+                            }
                         }
+                    } else {
+                        Text(state.hasScanned
+                             ? "across \(state.categories.count) categories"
+                             : "Run a scan to see what can be cleaned")
+                            .csCaption()
                     }
-                } else {
-                    Text(state.hasScanned
-                         ? "across \(state.categories.count) categories"
-                         : "Run a scan to see what can be cleaned")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
-            }
-            Spacer()
-            VStack(spacing: 10) {
-                Button {
-                    state.scanAll()
-                } label: {
-                    Label(state.isScanning ? "Scanning…" : "Scan Now", systemImage: "magnifyingglass")
-                        .frame(width: 180)
-                }
-                .controlSize(.large)
-                .buttonStyle(.bordered)
-                .disabled(state.isScanning)
+                Spacer()
+                VStack(spacing: CSSpacing.sm + 2) {
+                    Button {
+                        state.scanAll()
+                    } label: {
+                        Label(state.isScanning ? "Scanning…" : "Scan Now", systemImage: "magnifyingglass")
+                            .frame(width: 180)
+                    }
+                    .controlSize(.large)
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(state.isScanning)
 
-                Button {
-                    showCleanSafeConfirm = true
-                } label: {
-                    Label(cleanSafeLabel, systemImage: "checkmark.shield.fill")
-                        .frame(width: 180)
+                    Button {
+                        showCleanSafeConfirm = true
+                    } label: {
+                        Label(cleanSafeLabel, systemImage: "checkmark.shield.fill")
+                            .frame(width: 180)
+                    }
+                    .controlSize(.large)
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                    .disabled(!state.hasScanned || state.isScanning || state.isDeleting || state.safeItems.isEmpty)
                 }
-                .controlSize(.large)
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
-                .disabled(!state.hasScanned || state.isScanning || state.isDeleting || state.safeItems.isEmpty)
             }
         }
-        .padding(20)
-        .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var categoryGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 14)], spacing: 14) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: CSSpacing.lg - 2)], spacing: CSSpacing.lg - 2) {
             ForEach(state.categories) { cat in
                 Button {
                     state.selection = cat.id
                 } label: {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: CSSpacing.sm) {
                         HStack {
                             Image(systemName: cat.icon).foregroundStyle(cat.safety.color)
                             Spacer()
                             SafetyBadge(safety: cat.safety)
                         }
-                        Text(cat.name).font(.headline).foregroundStyle(.primary)
+                        Text(cat.name).csSectionHeader().foregroundStyle(.primary)
                         Text(formatBytes(cat.currentSize))
                             .font(.title3.weight(.semibold).monospacedDigit())
                             .foregroundStyle(.secondary)
@@ -318,8 +318,8 @@ struct OverviewView: View {
                             .font(.caption).foregroundStyle(.tertiary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    .padding(CSSpacing.lg - 2)
+                    .background(CSColor.card, in: RoundedRectangle(cornerRadius: CSRadius.md))
                 }
                 .buttonStyle(.plain)
             }

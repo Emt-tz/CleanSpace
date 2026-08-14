@@ -33,20 +33,20 @@ struct ApplicationsView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: CSSpacing.sm) {
             HStack(alignment: .top) {
                 Image(systemName: "app.badge").font(.title).foregroundStyle(.blue)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Applications").font(.title2.bold())
+                    Text("Applications").csTitle()
                     Text("Your installed apps by size. Uninstall trashes the app and clears its leftover files.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .csBody().foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let cat = category {
                     VStack(alignment: .trailing) {
                         Text(formatBytes(cat.currentSize))
                             .font(.title2.weight(.bold).monospacedDigit())
-                        Text("\(cat.items.count) apps").font(.caption).foregroundStyle(.secondary)
+                        Text("\(cat.items.count) apps").csCaption()
                     }
                 }
             }
@@ -57,10 +57,10 @@ struct ApplicationsView: View {
                 } label: {
                     Label("Run a scan to list apps", systemImage: "magnifyingglass")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PrimaryButtonStyle())
             }
         }
-        .padding(20)
+        .padding(CSSpacing.xl - 4)
     }
 
     @ViewBuilder

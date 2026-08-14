@@ -33,24 +33,25 @@ struct SnapshotsView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: CSSpacing.md) {
             HStack(alignment: .top) {
                 Image(systemName: "clock.arrow.circlepath").font(.title).foregroundStyle(.indigo)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Time Machine Snapshots").font(.title2.bold())
+                    Text("Time Machine Snapshots").csTitle()
                     Text("Local APFS snapshots macOS keeps on your startup disk. Deleting them frees space and does not touch external backups.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .csBody().foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: CSSpacing.sm) {
                 Button {
                     state.loadSnapshots()
                 } label: {
                     Label(state.isLoadingSnapshots ? "Refreshing…" : "Refresh", systemImage: "arrow.clockwise")
                 }
+                .buttonStyle(SecondaryButtonStyle())
                 .disabled(state.isLoadingSnapshots)
 
                 if !state.snapshots.isEmpty {
@@ -72,10 +73,10 @@ struct SnapshotsView: View {
             .controlSize(.regular)
 
             if let msg = state.snapshotMessage {
-                Text(msg).font(.caption).foregroundStyle(.secondary)
+                Text(msg).csCaption()
             }
         }
-        .padding(20)
+        .padding(CSSpacing.xl - 4)
     }
 
     @ViewBuilder

@@ -43,7 +43,7 @@ struct ContentView: View {
                         Label("Clean \(state.selectedItems.count) · \(formatBytes(state.selectedSize))",
                               systemImage: "trash.fill")
                     }
-                    .tint(state.selectedContainsRisky ? .red : .accentColor)
+                    .tint(state.selectedContainsRisky ? .red : CSColor.accent)
                     .disabled(state.isDeleting)
                 }
             }
@@ -182,17 +182,17 @@ struct SidebarView: View {
                 Text("CleanSpace").font(.headline)
                 Spacer()
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.horizontal, CSSpacing.md + 2)
+            .padding(.vertical, CSSpacing.sm)
             .background(.regularMaterial)
         }
         .safeAreaInset(edge: .bottom) {
             if state.isScanning {
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: CSSpacing.sm) {
                         ProgressView().controlSize(.small)
                         Text(state.scanStatus.isEmpty ? "Scanning…" : state.scanStatus)
-                            .font(.caption).foregroundStyle(.secondary)
+                            .csCaption()
                     }
                     if state.scanTotal > 0 {
                         ProgressView(value: Double(state.scanDone), total: Double(state.scanTotal))
@@ -200,7 +200,7 @@ struct SidebarView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
+                .padding(CSSpacing.md)
                 .background(.regularMaterial)
             }
         }

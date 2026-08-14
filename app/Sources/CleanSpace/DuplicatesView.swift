@@ -13,14 +13,14 @@ struct DuplicatesView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: CSSpacing.md) {
             HStack(alignment: .top) {
                 Image(systemName: "doc.on.doc.fill")
                     .font(.title).foregroundStyle(.purple)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Duplicate Finder").font(.title2.bold())
+                    Text("Duplicate Finder").csTitle()
                     Text("Finds byte-for-byte identical files in your home folder (≥ 4 MB). One copy of each is always kept.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .csBody().foregroundStyle(.secondary)
                 }
                 Spacer()
                 if state.duplicatesScanned {
@@ -28,30 +28,30 @@ struct DuplicatesView: View {
                         Text(formatBytes(state.duplicatesWasted))
                             .font(.title2.weight(.bold).monospacedDigit())
                         Text("\(state.duplicateGroups.count) groups")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .csCaption()
                     }
                 }
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: CSSpacing.sm) {
                 Button {
                     state.scanDuplicates()
                 } label: {
                     Label(state.isScanningDuplicates ? "Scanning…" : "Scan for Duplicates",
                           systemImage: "magnifyingglass")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PrimaryButtonStyle())
                 .disabled(state.isScanningDuplicates)
 
                 if state.duplicatesScanned && !state.duplicateGroups.isEmpty {
                     Button("Select All Extra Copies") { state.selectAllDuplicates() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SecondaryButtonStyle())
                 }
                 Spacer()
             }
             .controlSize(.regular)
         }
-        .padding(20)
+        .padding(CSSpacing.xl - 4)
     }
 
     @ViewBuilder

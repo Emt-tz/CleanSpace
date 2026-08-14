@@ -18,13 +18,13 @@ struct NetworkView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: CSSpacing.lg - 2) {
             HStack(alignment: .top) {
                 Image(systemName: "network").font(.title).foregroundStyle(.green)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Network Activity").font(.title2.bold())
+                    Text("Network Activity").csTitle()
                     Text("Live download/upload per app, updated every 2 seconds.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .csBody().foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let top = monitor.topNetworkApp {
@@ -46,7 +46,7 @@ struct NetworkView: View {
             }
             .font(.callout.weight(.medium).monospacedDigit())
         }
-        .padding(20)
+        .padding(CSSpacing.xl - 4)
     }
 
     @ViewBuilder

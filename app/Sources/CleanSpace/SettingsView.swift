@@ -16,7 +16,7 @@ struct SettingsView: View {
                         launchAtLogin = LoginItem.isEnabled
                     }
                 Text("Keeps the menu-bar monitor available even after a restart.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .csCaption()
             }
 
             Section("Menu Bar") {
@@ -24,7 +24,7 @@ struct SettingsView: View {
                 Toggle("Show RAM usage", isOn: $menuShowRAM)
                 Toggle("Show network speed & top app", isOn: $menuShowNetwork)
                 Text("Choose what appears next to the CleanSpace icon in the menu bar.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .csCaption()
             }
         }
         .formStyle(.grouped)

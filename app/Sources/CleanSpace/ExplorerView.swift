@@ -28,25 +28,25 @@ struct ExplorerView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: CSSpacing.md) {
             HStack(alignment: .top) {
                 Image(systemName: "chart.pie.fill").font(.title).foregroundStyle(.teal)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Storage Explorer").font(.title2.bold())
+                    Text("Storage Explorer").csTitle()
                     Text("Drill into any folder — including system areas — to find exactly what's using space. Some system folders need Full Disk Access to read fully.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .csBody().foregroundStyle(.secondary)
                 }
                 Spacer()
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: CSSpacing.sm) {
                 ForEach(roots, id: \.1) { name, path, icon in
                     Button {
                         state.explore(path)
                     } label: {
                         Label(name, systemImage: icon)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SecondaryButtonStyle())
                     .controlSize(.small)
                 }
             }
@@ -69,10 +69,10 @@ struct ExplorerView: View {
                 if !state.explorerDeniedPaths.isEmpty {
                     Image(systemName: "lock.fill").foregroundStyle(.orange)
                     Text("\(state.explorerDeniedPaths.count) folder(s) need admin access to measure.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .csCaption()
                 } else {
                     Text("System folder sizes can be inaccurate without root — use admin to measure exactly.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .csCaption()
                 }
                 Spacer()
                 if state.isMeasuringAdmin {
@@ -85,13 +85,13 @@ struct ExplorerView: View {
                     } label: {
                         Label("Measure all as Admin", systemImage: "lock.open.fill")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
                     .controlSize(.small)
                     .disabled(state.explorerItems.filter(\.isDir).isEmpty)
                 }
             }
         }
-        .padding(20)
+        .padding(CSSpacing.xl - 4)
     }
 
     @ViewBuilder

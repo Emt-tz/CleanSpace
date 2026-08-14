@@ -16,11 +16,7 @@ enum Safety: String, Codable {
     }
 
     var color: Color {
-        switch self {
-        case .safe: return .green
-        case .caution: return .orange
-        case .risky: return .red
-        }
+        CSColor.safetyColor(self)
     }
 
     var icon: String {

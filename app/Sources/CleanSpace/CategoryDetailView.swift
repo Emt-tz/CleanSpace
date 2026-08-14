@@ -28,18 +28,18 @@ struct CategoryDetailView: View {
     }
 
     private func header(_ category: CategoryResult) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: CSSpacing.md) {
             HStack(alignment: .top) {
                 Image(systemName: category.icon)
                     .font(.title)
                     .foregroundStyle(category.safety.color)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text(category.name).font(.title2.bold())
+                        Text(category.name).csTitle()
                         SafetyBadge(safety: category.safety)
                     }
                     Text(category.description)
-                        .font(.callout).foregroundStyle(.secondary)
+                        .csBody().foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
@@ -61,16 +61,16 @@ struct CategoryDetailView: View {
                 .foregroundStyle(category.safety.color)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: CSSpacing.sm) {
                 Button("Select All") { state.selectAll(in: category) }
                 Button("Select Safe") { state.selectAll(in: category, upTo: .safe) }
                 Button("Deselect") { state.deselectAll(in: category) }
                 Spacer()
             }
             .controlSize(.small)
-            .buttonStyle(.bordered)
+            .buttonStyle(SecondaryButtonStyle())
         }
-        .padding(20)
+        .padding(CSSpacing.xl - 4)
     }
 
     private func itemList(_ category: CategoryResult) -> some View {
@@ -106,43 +106,6 @@ struct CategoryDetailView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
-    }
-}
-
-struct ItemRow: View {
-    let item: ScanItem
-    let isSelected: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(isSelected ? Color.accentColor : Color.secondary.opacity(0.5))
-                .onTapGesture(perform: onToggle)
-
-            Image(systemName: item.isDir ? "folder.fill" : "doc.fill")
-                .foregroundStyle(.secondary)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).lineLimit(1)
-                Text(item.path)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-
-            Spacer()
-            SafetyBadge(safety: item.safety)
-            Text(formatBytes(item.size))
-                .font(.callout.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 78, alignment: .trailing)
-        }
-        .padding(.vertical, 3)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onToggle)
     }
 }
 

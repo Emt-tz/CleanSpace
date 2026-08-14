@@ -8,8 +8,8 @@ struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("CleanSpace").font(.headline)
+        VStack(alignment: .leading, spacing: CSSpacing.lg - 2) {
+            Text("CleanSpace").csSectionHeader()
 
             if let disk = monitor.bootDisk {
                 VStack(alignment: .leading, spacing: 6) {
@@ -91,14 +91,14 @@ struct MenuBarView: View {
             } label: {
                 Label("Scan Now", systemImage: "magnifyingglass").frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(PrimaryButtonStyle())
 
             Button {
                 openMainWindow()
             } label: {
                 Label("Open CleanSpace", systemImage: "macwindow").frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(SecondaryButtonStyle())
 
             Button(role: .destructive) {
                 NSApp.terminate(nil)
@@ -107,7 +107,7 @@ struct MenuBarView: View {
             }
             .buttonStyle(.bordered)
         }
-        .padding(14)
+        .padding(CSSpacing.lg - 2)
         .frame(width: 260)
         .onAppear {
             monitor.refreshDisks()
@@ -116,11 +116,7 @@ struct MenuBarView: View {
     }
 
     private func memColor(_ m: MemoryInfo) -> Color {
-        switch m.usedFraction {
-        case ..<0.7: return .green
-        case ..<0.9: return .orange
-        default: return .red
-        }
+        CSColor.usageColor(fraction: m.usedFraction, goodColor: .green)
     }
 
     private func openMainWindow() {

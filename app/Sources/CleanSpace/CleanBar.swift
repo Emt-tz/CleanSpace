@@ -6,7 +6,7 @@ struct CleanBar: View {
     @Binding var showConfirm: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: CSSpacing.lg) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(state.selectedItems.count) selected")
                     .font(.headline)
@@ -25,7 +25,7 @@ struct CleanBar: View {
             Spacer()
 
             Button("Clear") { state.selectedPaths.removeAll() }
-                .buttonStyle(.bordered)
+                .buttonStyle(SecondaryButtonStyle())
                 .controlSize(.large)
                 .disabled(state.isDeleting)
 
@@ -56,13 +56,12 @@ struct CleanBar: View {
                         .frame(width: 120)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(PrimaryButtonStyle(tint: state.selectedContainsRisky ? .red : CSColor.accent))
             .controlSize(.large)
-            .tint(state.selectedContainsRisky ? .red : .accentColor)
             .disabled(state.isDeleting)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.horizontal, CSSpacing.xl - 4)
+        .padding(.vertical, CSSpacing.md)
         .frame(maxWidth: .infinity)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
