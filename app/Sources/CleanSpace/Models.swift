@@ -37,6 +37,9 @@ struct ScanItem: Codable, Identifiable, Hashable {
     let safety: Safety
     let category: String
     var denied: Bool?
+    /// Short, human-readable "what happens if you delete this" explanation,
+    /// generated locally in the Rust core (no network, no LLM).
+    var reason: String?
 
     var id: String { path }
 }

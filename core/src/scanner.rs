@@ -247,6 +247,7 @@ fn breakdown_impl(root: &Path, cross_skip: bool, category: &str, safety: &str) -
                 safety: safety.to_string(),
                 category: category.to_string(),
                 denied: false,
+                reason: String::new(),
             }
         })
         .collect();
@@ -303,6 +304,7 @@ pub fn list_dir(root: &Path) -> Vec<ScanItem> {
             safety: "caution".to_string(),
             category: "explorer".to_string(),
             denied,
+            reason: String::new(),
         });
     }
     items.sort_by(|a, b| {
@@ -371,6 +373,7 @@ pub fn find_named_dirs(
                 safety: safety.to_string(),
                 category: category.to_string(),
                 denied: false,
+                reason: String::new(),
             });
         }
     }
@@ -422,6 +425,7 @@ pub fn find_large_files(
                         safety: safety.to_string(),
                         category: category.to_string(),
                         denied: false,
+                        reason: String::new(),
                     });
                 }
             }

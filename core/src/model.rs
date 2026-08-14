@@ -16,6 +16,10 @@ pub struct ScanItem {
     /// distinguish "empty / 0 bytes" from "needs Full Disk Access".
     #[serde(default)]
     pub denied: bool,
+    /// Short, human-readable explanation of what deleting this item means,
+    /// generated locally by category/path heuristics (no network, no LLM).
+    #[serde(default)]
+    pub reason: String,
 }
 
 #[derive(Serialize, Clone)]

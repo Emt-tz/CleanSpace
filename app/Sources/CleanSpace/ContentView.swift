@@ -67,7 +67,7 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             if state.selectedContainsRisky {
-                Text("⚠️ Your selection includes Caution/Risky items (real user data or backups). This cannot be undone.")
+                Text("⚠️ Your selection includes Caution/Risky items. This cannot be undone.\n\n\(cautionRiskyReasons)")
             } else {
                 Text("These are caches, logs and trash. They will be removed permanently.")
             }
@@ -77,6 +77,19 @@ struct ContentView: View {
         } message: {
             Text(failureMessage)
         }
+    }
+
+    /// Reasons for the caution/risky items in the current selection, deduplicated
+    /// by category (many items in one category share the same explanation).
+    private var cautionRiskyReasons: String {
+        var seen = Set<String>()
+        var lines: [String] = []
+        for item in state.selectedItems where item.safety != .safe {
+            guard let reason = item.reason, !reason.isEmpty, !seen.contains(item.category) else { continue }
+            seen.insert(item.category)
+            lines.append("• \(reason)")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private var failureMessage: String {

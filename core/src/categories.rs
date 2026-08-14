@@ -120,6 +120,13 @@ pub const CATEGORIES: &[CategoryDef] = &[
     },
 ];
 
+/// Stamp every item in `v` with the given explanation string.
+fn set_reason(v: &mut [crate::model::ScanItem], reason: &str) {
+    for item in v.iter_mut() {
+        item.reason = reason.to_string();
+    }
+}
+
 /// Run the scan for a single category id and return its result.
 pub fn scan_category(id: &str) -> CategoryResult {
     let def = CATEGORIES
@@ -127,7 +134,7 @@ pub fn scan_category(id: &str) -> CategoryResult {
         .find(|c| c.id == id)
         .unwrap_or(&CATEGORIES[0]);
 
-    let items = match id {
+    let mut items = match id {
         "user_caches" => list_children(&expand("~/Library/Caches"), id, def.safety),
         "system_caches" => list_children(Path::new("/Library/Caches"), id, def.safety),
         "user_logs" => list_children(&expand("~/Library/Logs"), id, def.safety),
@@ -135,38 +142,55 @@ pub fn scan_category(id: &str) -> CategoryResult {
         "trash" => list_children(&expand("~/.Trash"), id, def.safety),
         "xcode" => {
             let mut v = Vec::new();
-            v.extend(list_children(
+            let mut dd = list_children(
                 &expand("~/Library/Developer/Xcode/DerivedData"),
                 id,
                 "safe",
-            ));
-            v.extend(list_children(
+            );
+            set_reason(&mut dd, "Regenerated automatically by Xcode on the next build — safe to remove.");
+            v.extend(dd);
+
+            let mut ios_support = list_children(
                 &expand("~/Library/Developer/Xcode/iOS DeviceSupport"),
                 id,
                 "caution",
-            ));
-            v.extend(list_children(
+            );
+            set_reason(&mut ios_support, "Re-downloaded automatically the next time you debug on that device/OS version.");
+            v.extend(ios_support);
+
+            let mut watch_support = list_children(
                 &expand("~/Library/Developer/Xcode/watchOS DeviceSupport"),
                 id,
                 "caution",
-            ));
-            v.extend(list_children(
+            );
+            set_reason(&mut watch_support, "Re-downloaded automatically the next time you debug on that watch/OS version.");
+            v.extend(watch_support);
+
+            let mut sim_caches = list_children(
                 &expand("~/Library/Developer/CoreSimulator/Caches"),
                 id,
                 "safe",
-            ));
-            v.extend(list_children(
+            );
+            set_reason(&mut sim_caches, "Regenerated automatically by Xcode/Simulator — safe to remove.");
+            v.extend(sim_caches);
+
+            let mut archives = list_children(
                 &expand("~/Library/Developer/Xcode/Archives"),
                 id,
                 "caution",
-            ));
+            );
+            set_reason(&mut archives, "Contains build archives you may need for App Store submissions or crash symbolication — check before removing.");
+            v.extend(archives);
+
             v.sort_by(|a, b| b.size.cmp(&a.size));
             v
         }
         "dev_junk" => {
             let mut v = find_named_dirs(&home(), "node_modules", 5, id, "caution");
-            v.extend(list_children(&expand("~/.npm"), id, "safe"));
-            v.extend(list_children(&expand("~/.cache"), id, "safe"));
+            let mut npm = list_children(&expand("~/.npm"), id, "safe");
+            let mut cache = list_children(&expand("~/.cache"), id, "safe");
+            v.extend(npm.drain(..));
+            v.extend(cache.drain(..));
             v.sort_by(|a, b| b.size.cmp(&a.size));
             v.truncate(300);
             v
@@ -238,6 +262,43 @@ pub fn scan_category(id: &str) -> CategoryResult {
         }
         _ => Vec::new(),
     };
+
+    // Populate the human-readable "what happens if you delete this" reason for
+    // every item that didn't already get one set inline above (xcode's
+    // sub-buckets set theirs individually since they vary by subpath).
+    for item in items.iter_mut() {
+        if !item.reason.is_empty() {
+            continue;
+        }
+        item.reason = match id {
+            "user_caches" | "browser_caches" => {
+                "Rebuilt automatically the next time the app runs — safe to remove.".to_string()
+            }
+            "system_caches" => {
+                "Shared system cache. Usually safe, but requires admin rights to remove.".to_string()
+            }
+            "user_logs" | "system_logs" => {
+                "Diagnostic log data. Not needed for the app/system to function — safe to remove.".to_string()
+            }
+            "trash" => "Already in the Trash. Removing here empties it permanently.".to_string(),
+            "dev_junk" => {
+                "Reinstallable via your package manager (e.g. npm install) — safe, just costs rebuild time.".to_string()
+            }
+            "downloads" => {
+                "Your downloaded files. Review before removing — this may include things you still need.".to_string()
+            }
+            "ios_backups" => {
+                "This is your local backup of this device. Deleting it is permanent unless the data is backed up elsewhere (iCloud, another Mac).".to_string()
+            }
+            "applications" => {
+                "Uninstalling removes the app and, where detected, its leftover support files.".to_string()
+            }
+            "large_files" => {
+                "One of your personal files over 200MB. Not app data — review carefully before removing.".to_string()
+            }
+            _ => "Review before removing.".to_string(),
+        };
+    }
 
     let total: u64 = items.iter().map(|i| i.size).sum();
 
