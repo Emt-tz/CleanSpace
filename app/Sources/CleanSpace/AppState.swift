@@ -377,8 +377,12 @@ final class AppState: ObservableObject {
         isDeleting = true
 
         let items = selectedItems
-        let filePaths = items.filter { CategoryID.fileLevel.contains($0.category) }.map(\.path)
-        let bulkPaths = items.filter { !CategoryID.fileLevel.contains($0.category) }.map(\.path)
+        let fileItems = items.filter { CategoryID.fileLevel.contains($0.category) }
+        let bulkItems = items.filter { !CategoryID.fileLevel.contains($0.category) }
+        let filePaths = fileItems.map(\.path)
+        let fileSizes = fileItems.map(\.size)
+        let bulkPaths = bulkItems.map(\.path)
+        let bulkSizes = bulkItems.map(\.size)
 
         Task {
             let combined = await Task.detached { () -> DeleteResult in
@@ -386,11 +390,11 @@ final class AppState: ObservableObject {
                 var deleted: [String] = []
                 var failed: [DeleteError] = []
                 if !bulkPaths.isEmpty {
-                    let r = Core.delete(paths: bulkPaths)
+                    let r = Core.delete(paths: bulkPaths, sizes: bulkSizes)
                     freed += r.freed; deleted += r.deleted; failed += r.failed
                 }
                 if !filePaths.isEmpty {
-                    let r = Core.deleteFiles(paths: filePaths)
+                    let r = Core.deleteFiles(paths: filePaths, sizes: fileSizes)
                     freed += r.freed; deleted += r.deleted; failed += r.failed
                 }
                 return DeleteResult(freed: freed, deleted: deleted, failed: failed)

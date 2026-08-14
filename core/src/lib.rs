@@ -116,47 +116,76 @@ pub extern "C" fn cs_delete(request: *const c_char) -> *mut c_char {
         }
     };
 
+    let known_sizes = req.sizes.filter(|s| s.len() == req.paths.len());
+    let outcomes = delete_paths_parallel(req.paths, known_sizes, safety::deletion_allowed);
+
     let mut freed = 0u64;
     let mut deleted = Vec::new();
     let mut failed = Vec::new();
-
-    for p in req.paths {
-        let path = Path::new(&p);
-
-        // Authoritative safety gate — never bypass.
-        if let Err(reason) = safety::deletion_allowed(path) {
-            failed.push(DeleteError { path: p, error: reason });
-            continue;
-        }
-        if !path.exists() {
-            failed.push(DeleteError {
-                path: p,
-                error: "path no longer exists".into(),
-            });
-            continue;
-        }
-
-        let size = entry_size(path);
-        let meta = std::fs::symlink_metadata(path);
-        let outcome = match meta {
-            Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
-            _ => std::fs::remove_file(path),
-        };
-
+    for outcome in outcomes {
         match outcome {
-            Ok(_) => {
+            Ok((p, size)) => {
                 freed += size;
                 deleted.push(p);
             }
-            Err(e) => failed.push(DeleteError {
-                path: p,
-                error: e.to_string(),
-            }),
+            Err(e) => failed.push(e),
         }
     }
 
     let result = DeleteResult { freed, deleted, failed };
     to_c_string(serde_json::to_string(&result).unwrap_or_else(|_| "{}".into()))
+}
+
+/// Delete a batch of already-validated-elsewhere paths concurrently (one
+/// rayon task per path — I/O-bound `remove_dir_all`/`remove_file` calls
+/// parallelize well and dominate wall time for multi-item selections).
+///
+/// Each path is re-validated through `gate` regardless of caller-supplied
+/// sizes — the size is only ever used for the reported "freed" total, never
+/// to skip the authoritative safety check. When the caller already knows a
+/// path's size (from the scan that produced it), that's used directly and
+/// the redundant pre-delete walk is skipped; otherwise it falls back to
+/// `entry_size`.
+fn delete_paths_parallel(
+    paths: Vec<String>,
+    known_sizes: Option<Vec<u64>>,
+    gate: impl Fn(&Path) -> Result<(), String> + Sync,
+) -> Vec<Result<(String, u64), DeleteError>> {
+    use rayon::prelude::*;
+
+    let indexed: Vec<(String, Option<u64>)> = match known_sizes {
+        Some(sizes) => paths.into_iter().zip(sizes.into_iter().map(Some)).collect(),
+        None => paths.into_iter().map(|p| (p, None)).collect(),
+    };
+
+    indexed
+        .into_par_iter()
+        .map(|(p, known_size)| {
+            let path = Path::new(&p);
+
+            if let Err(reason) = gate(path) {
+                return Err(DeleteError { path: p, error: reason });
+            }
+            if !path.exists() {
+                return Err(DeleteError {
+                    path: p,
+                    error: "path no longer exists".into(),
+                });
+            }
+
+            let size = known_size.unwrap_or_else(|| entry_size(path));
+            let meta = std::fs::symlink_metadata(path);
+            let outcome = match meta {
+                Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
+                _ => std::fs::remove_file(path),
+            };
+
+            match outcome {
+                Ok(_) => Ok((p, size)),
+                Err(e) => Err(DeleteError { path: p, error: e.to_string() }),
+            }
+        })
+        .collect()
 }
 
 /// Delete a set of *individual user files* (large files, confirmed duplicates)
@@ -173,23 +202,19 @@ pub extern "C" fn cs_delete_files(request: *const c_char) -> *mut c_char {
         Err(e) => return to_c_string(format!("{{\"freed\":0,\"deleted\":[],\"failed\":[{{\"path\":\"\",\"error\":\"bad request: {e}\"}}]}}")),
     };
 
+    let known_sizes = req.sizes.filter(|s| s.len() == req.paths.len());
+    let outcomes = delete_paths_parallel(req.paths, known_sizes, safety::file_deletion_allowed);
+
     let mut freed = 0u64;
     let mut deleted = Vec::new();
     let mut failed = Vec::new();
-
-    for p in req.paths {
-        let path = Path::new(&p);
-        if let Err(reason) = safety::file_deletion_allowed(path) {
-            failed.push(DeleteError { path: p, error: reason });
-            continue;
-        }
-        let size = std::fs::symlink_metadata(path).map(|m| m.len()).unwrap_or(0);
-        match std::fs::remove_file(path) {
-            Ok(_) => {
+    for outcome in outcomes {
+        match outcome {
+            Ok((p, size)) => {
                 freed += size;
                 deleted.push(p);
             }
-            Err(e) => failed.push(DeleteError { path: p, error: e.to_string() }),
+            Err(e) => failed.push(e),
         }
     }
 

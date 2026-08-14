@@ -40,6 +40,11 @@ const PRUNE_DIRS: &[&str] = &[
     "DerivedData",
     ".Trash",
     "Caches",
+    // ~/Library isn't dot-prefixed, so `skip_hidden` doesn't catch it — without
+    // this it dwarfs every other tree in a large-files walk. Its own app data
+    // (Xcode, Mail, caches, containers) is already covered by other categories
+    // and isn't "your personal data" anyway.
+    "Library",
     // Downloads has its own category; walking it here would list the same
     // >200 MB files twice and double-count them in the reclaimable total.
     "Downloads",

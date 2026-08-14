@@ -230,23 +230,34 @@ pub fn scan_category(id: &str) -> CategoryResult {
             // Top-level dotfiles/dot-directories directly under $HOME, excluding
             // names already claimed by another category's scan path so nothing
             // is double-counted: .Trash/.Trashes -> trash, .npm/.cache -> dev_junk.
+            use rayon::prelude::*;
             const EXCLUDE: &[&str] = &[".Trash", ".Trashes", ".npm", ".cache"];
             let h = home();
-            let mut v = Vec::new();
-            if let Ok(entries) = std::fs::read_dir(&h) {
-                for e in entries.flatten() {
-                    let name = e.file_name();
-                    let name_str = name.to_string_lossy().to_string();
+            let candidates: Vec<(std::path::PathBuf, String, bool)> = std::fs::read_dir(&h)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|e| {
+                    let name_str = e.file_name().to_string_lossy().to_string();
                     if !name_str.starts_with('.') || EXCLUDE.contains(&name_str.as_str()) {
-                        continue;
-                    }
-                    let path = e.path();
-                    let (size, denied) = entry_size_checked(&path);
-                    if size == 0 && !denied {
-                        continue;
+                        return None;
                     }
                     let is_dir = e.file_type().map(|t| t.is_dir()).unwrap_or(false);
-                    v.push(ScanItem {
+                    Some((e.path(), name_str, is_dir))
+                })
+                .collect();
+
+            // Each top-level dotfile/dot-dir is sized on its own rayon task —
+            // dozens of entries (.gradle, .android, .cache-alikes) each needing
+            // a full recursive walk would otherwise run one after another.
+            let mut v: Vec<ScanItem> = candidates
+                .into_par_iter()
+                .filter_map(|(path, name_str, is_dir)| {
+                    let (size, denied) = entry_size_checked(&path);
+                    if size == 0 && !denied {
+                        return None;
+                    }
+                    Some(ScanItem {
                         path: path.to_string_lossy().to_string(),
                         name: name_str,
                         size,
@@ -255,9 +266,9 @@ pub fn scan_category(id: &str) -> CategoryResult {
                         category: id.to_string(),
                         denied,
                         reason: String::new(),
-                    });
-                }
-            }
+                    })
+                })
+                .collect();
             v.sort_by(|a, b| b.size.cmp(&a.size));
             v
         }

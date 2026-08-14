@@ -47,16 +47,22 @@ enum Core {
         decode(ScanResult.self, take(cs_scan_all()))
     }
 
-    private static func requestJSON(_ paths: [String]) -> String? {
+    private static func requestJSON(_ paths: [String], sizes: [UInt64]? = nil) -> String? {
+        var body: [String: Any] = ["paths": paths]
+        if let sizes { body["sizes"] = sizes }
         guard
-            let json = try? JSONSerialization.data(withJSONObject: ["paths": paths]),
+            let json = try? JSONSerialization.data(withJSONObject: body),
             let str = String(data: json, encoding: .utf8)
         else { return nil }
         return str
     }
 
-    static func delete(paths: [String]) -> DeleteResult {
-        guard let str = requestJSON(paths) else {
+    /// - Parameter sizes: sizes already known from the scan that produced
+    ///   `paths`, same order — lets the Rust side skip re-walking each
+    ///   directory just to report bytes freed. Omit when sizes aren't known
+    ///   up front; the core falls back to measuring them itself.
+    static func delete(paths: [String], sizes: [UInt64]? = nil) -> DeleteResult {
+        guard let str = requestJSON(paths, sizes: sizes) else {
             return DeleteResult(freed: 0, deleted: [], failed: [])
         }
         let data = str.withCString { take(cs_delete($0)) }
@@ -64,8 +70,8 @@ enum Core {
     }
 
     /// Delete individual user files (large files / duplicates).
-    static func deleteFiles(paths: [String]) -> DeleteResult {
-        guard let str = requestJSON(paths) else {
+    static func deleteFiles(paths: [String], sizes: [UInt64]? = nil) -> DeleteResult {
+        guard let str = requestJSON(paths, sizes: sizes) else {
             return DeleteResult(freed: 0, deleted: [], failed: [])
         }
         let data = str.withCString { take(cs_delete_files($0)) }

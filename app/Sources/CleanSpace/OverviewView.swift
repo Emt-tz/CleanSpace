@@ -100,14 +100,27 @@ struct OverviewView: View {
         let remainder: Bool
     }
 
-    /// Build the storage-map rows: each measured bucket, then the leftover
-    /// remainder computed live from the disk's used bytes, so the rows always
-    /// sum to used space regardless of when telemetry arrived.
+    /// Cap on individual buckets shown before folding the smallest into a
+    /// single summary row — keeps the card scannable even when the home
+    /// directory has 80+ top-level entries.
+    private static let maxVisibleBuckets = 12
+
+    /// Build the storage-map rows: the biggest measured buckets, the smallest
+    /// folded into one "N more locations" row, then the leftover remainder
+    /// computed live from the disk's used bytes, so the rows always sum to
+    /// used space regardless of when telemetry arrived.
     private func spaceRows(_ disk: DiskInfo) -> [SpaceRow] {
         let palette: [Color] = [.blue, .teal, .indigo, .purple, .pink, .cyan, .mint, .orange, .yellow, .red]
-        var rows = state.storage.buckets.enumerated().map { i, b in
+        let sortedBuckets = state.storage.buckets.sorted { $0.size > $1.size }
+        var rows: [SpaceRow] = sortedBuckets.prefix(Self.maxVisibleBuckets).enumerated().map { i, b in
             SpaceRow(name: b.name, size: b.size, color: palette[i % palette.count],
                      path: b.path, remainder: false)
+        }
+        let folded = sortedBuckets.dropFirst(Self.maxVisibleBuckets)
+        if !folded.isEmpty {
+            let foldedSize = folded.reduce(0) { $0 + $1.size }
+            rows.append(SpaceRow(name: "\(folded.count) more locations", size: foldedSize,
+                                 color: .gray, path: nil, remainder: false))
         }
         let measured = state.storage.buckets.reduce(0) { $0 + $1.size }
         let remainder = disk.used > measured ? disk.used - measured : 0
@@ -216,12 +229,17 @@ struct OverviewView: View {
                 state.selection = CategoryID.explorer
             } label: { content }
             .buttonStyle(.plain)
-        } else {
+        } else if row.remainder {
             // The unattributed remainder: tapping offers the actions that can
             // actually shrink it, since no single folder holds this space.
             Button { showRemainderActions = true } label: { content }
                 .buttonStyle(.plain)
                 .help("Space we can't pin to one folder — APFS snapshots, swap, purgeable space and (with Full Disk Access off) protected system areas. Click to reclaim or reveal it.")
+        } else {
+            // Folded summary row for the smallest buckets — not individually
+            // actionable, so no button/chevron affordance.
+            content
+                .help("The smallest locations, combined so the list stays scannable.")
         }
     }
 

@@ -66,4 +66,11 @@ pub struct DeleteResult {
 #[derive(Deserialize)]
 pub struct DeleteRequest {
     pub paths: Vec<String>,
+    /// Sizes already known by the caller (from the scan that produced these
+    /// paths), same order/length as `paths`. When present, deletion skips the
+    /// redundant pre-delete `stat`/walk to compute "freed" bytes — the biggest
+    /// single win for large deletions (a multi-GB `node_modules` or `.gradle`
+    /// would otherwise be walked twice: once to size it, once to remove it).
+    #[serde(default)]
+    pub sizes: Option<Vec<u64>>,
 }
