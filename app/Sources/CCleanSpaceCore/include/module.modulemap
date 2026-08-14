@@ -1,0 +1,4 @@
+module CCleanSpaceCore {
+    header "cleanspace_core.h"
+    export *
+}

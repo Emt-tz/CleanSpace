@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "dukaflow-web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "/Users/apple/Documents/GitHub/dukaflow/frontend", "run", "dev"], "port": 5173, "autoPort": false }
+  ]
+}

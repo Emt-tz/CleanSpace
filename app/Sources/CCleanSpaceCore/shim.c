@@ -1,0 +1,3 @@
+/* Intentionally empty. This translation unit exists so SwiftPM treats
+   CCleanSpaceCore as a buildable C target that exports the header module.
+   The actual symbols are provided by the linked Rust static library. */
