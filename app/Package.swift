@@ -1,9 +1,15 @@
 // swift-tools-version:5.9
 import PackageDescription
+import Foundation
 
-// Absolute path to the Rust static library output. Kept absolute so the app
-// links the same way whether built from the CLI or an IDE.
-let rustLibDir = "/Users/apple/Documents/GitHub/mac_app/core/target/release"
+// Path to the Rust static library output, resolved relative to this package
+// file so the build works on any machine/clone location — not just the one
+// it was originally authored on.
+let rustLibDir = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent()
+    .appendingPathComponent("../core/target/release")
+    .standardizedFileURL
+    .path
 
 let package = Package(
     name: "CleanSpace",
