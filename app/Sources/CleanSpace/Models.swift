@@ -173,6 +173,7 @@ enum CategoryID {
     static let systemCaches = "system_caches"
     static let systemLogs = "system_logs"
     static let applications = "applications"
+    static let hiddenFiles = "hidden_files"
     static let explorer = "__explorer__"
     static let network = "__network__"
     static let snapshots = "__snapshots__"

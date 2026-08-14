@@ -1,5 +1,5 @@
-use crate::model::CategoryResult;
-use crate::scanner::{find_large_files, find_named_dirs, list_children};
+use crate::model::{CategoryResult, ScanItem};
+use crate::scanner::{entry_size_checked, find_large_files, find_named_dirs, list_children};
 use crate::util::{expand, home};
 use std::path::Path;
 
@@ -103,6 +103,14 @@ pub const CATEGORIES: &[CategoryDef] = &[
         needs_permission: false,
     },
     CategoryDef {
+        id: "hidden_files",
+        name: "Hidden Files",
+        description: "Dotfiles and dot-directories in your home folder not already covered by another category.",
+        icon: "eye.slash",
+        safety: "caution",
+        needs_permission: false,
+    },
+    CategoryDef {
         id: "large_files",
         name: "Large Files",
         description: "Files over 200 MB in your home folder. Your personal data.",
@@ -194,6 +202,40 @@ pub fn scan_category(id: &str) -> CategoryResult {
             v
         }
         "large_files" => find_large_files(&home(), 200 * 1024 * 1024, 5, id, def.safety),
+        "hidden_files" => {
+            // Top-level dotfiles/dot-directories directly under $HOME, excluding
+            // names already claimed by another category's scan path so nothing
+            // is double-counted: .Trash/.Trashes -> trash, .npm/.cache -> dev_junk.
+            const EXCLUDE: &[&str] = &[".Trash", ".Trashes", ".npm", ".cache"];
+            let h = home();
+            let mut v = Vec::new();
+            if let Ok(entries) = std::fs::read_dir(&h) {
+                for e in entries.flatten() {
+                    let name = e.file_name();
+                    let name_str = name.to_string_lossy().to_string();
+                    if !name_str.starts_with('.') || EXCLUDE.contains(&name_str.as_str()) {
+                        continue;
+                    }
+                    let path = e.path();
+                    let (size, denied) = entry_size_checked(&path);
+                    if size == 0 && !denied {
+                        continue;
+                    }
+                    let is_dir = e.file_type().map(|t| t.is_dir()).unwrap_or(false);
+                    v.push(ScanItem {
+                        path: path.to_string_lossy().to_string(),
+                        name: name_str,
+                        size,
+                        is_dir,
+                        safety: def.safety.to_string(),
+                        category: id.to_string(),
+                        denied,
+                    });
+                }
+            }
+            v.sort_by(|a, b| b.size.cmp(&a.size));
+            v
+        }
         _ => Vec::new(),
     };
 

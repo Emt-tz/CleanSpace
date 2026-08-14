@@ -83,6 +83,19 @@ pub fn deletion_allowed(path: &Path) -> Result<(), String> {
         }
     }
 
+    // Allow individual dotfiles/dot-directories that sit directly inside the
+    // home folder (e.g. ~/.zshrc, ~/.gitconfig) — this is exactly what the
+    // "hidden_files" category surfaces. Scoped to direct children of $HOME
+    // only, so it never widens deletion of ordinary (non-dot) top-level
+    // folders, which stay covered by `protected_paths` above.
+    if path.parent() == Some(home().as_path()) {
+        if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
+            if name.starts_with('.') {
+                return Ok(());
+            }
+        }
+    }
+
     Err(format!(
         "refused: not inside a known cleanable location ({})",
         path.display()
