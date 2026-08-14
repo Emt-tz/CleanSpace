@@ -245,6 +245,8 @@ struct DetailView: View {
             SnapshotsView()
         } else if state.selection == CategoryID.applications {
             ApplicationsView()
+        } else if state.selection == CategoryID.hiddenFiles {
+            HiddenFilesView()
         } else if let cat = state.category(state.selection) {
             CategoryDetailView(categoryID: cat.id)
         } else {
