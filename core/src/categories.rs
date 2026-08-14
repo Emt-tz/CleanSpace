@@ -254,6 +254,7 @@ pub fn scan_category(id: &str) -> CategoryResult {
                         safety: def.safety.to_string(),
                         category: id.to_string(),
                         denied,
+                        reason: String::new(),
                     });
                 }
             }
@@ -295,6 +296,9 @@ pub fn scan_category(id: &str) -> CategoryResult {
             }
             "large_files" => {
                 "One of your personal files over 200MB. Not app data — review carefully before removing.".to_string()
+            }
+            "hidden_files" => {
+                "A dotfile or dot-directory in your home folder — may be app/tool config you still rely on. Review before removing.".to_string()
             }
             _ => "Review before removing.".to_string(),
         };
